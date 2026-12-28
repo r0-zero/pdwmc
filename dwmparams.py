@@ -28,6 +28,7 @@ keys_dict = {
     'spawn, SHCMD(MAKETERM(TERMINAL, " -e htop"))' : "Open htop",
     'spawn, SHCMD(MAKETERM(TERMINAL, " -e s-tui"))' : "Open stress test (check pc health)",
     'spawn, SHCMD("rofi -show drun")' : "Open applications menu",
+    'spawn, SHCMD("ardai-popup")' : "Open ardai",
     'spawn, {.v = dmenucmd}' : "Run dmenu",
     'togglesticky, {0}' : "Toggle sticky window",
     'spawn, SHCMD("pOS-maimpick ~/Pictures/")' : "Take screenshot",
