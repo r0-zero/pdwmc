@@ -4,6 +4,7 @@ from __future__ import print_function
 import sys
 import utils as u
 import os
+import re
 import subprocess
 from dwmparams import *
 import tabulate
@@ -122,11 +123,15 @@ class DwmParse:
                 self.tabular_rules.append(params)
 
     def make_action(self, command):
-        if "TERM" in command:
-            command = command[4:].strip("()")
-            is_terminal = True
-        else:
-            is_terminal = False
+        # an action parse_action() kept as it is, e.g. togglescratch, {.ui = 1}
+        if re.match(r"\w+, \{.*\}$", command):
+            return command
+
+        is_terminal = command.startswith("TERM(") and command.endswith(")")
+        if is_terminal:
+            command = command[5:-1]
+        # quotes the user typed; the ones from the keys file are escaped already
+        command = re.sub(r'(?<!\\)"', r'\"', command)
 
         cmd = 'spawn, SHCMD('
         if is_terminal:
@@ -136,14 +141,11 @@ class DwmParse:
         return cmd
 
     def parse_action(self, command):
-        cmd = ""
-        if "MAKETERM" in command:
-            command = command.replace(" -e ", "").split('"')
-            cmd += "TERM(" + command[1] + ")"
-        else:
-            command = command.split('"')
-            cmd = command[1]
-        return cmd
+        m = re.match(r'spawn, SHCMD\(MAKETERM\(TERMINAL, " -e (.*)"\)\)$', command)
+        if m:
+            return "TERM(" + m[1] + ")"
+        m = re.match(r'spawn, SHCMD\("(.*)"\)$', command)
+        return m[1] if m else command
 
     def make_tables(self):
         self.table_appearance()
@@ -233,7 +235,7 @@ class DwmParse:
         a = open(self.cache_dir + "/appearance", "r", encoding = "utf-8")
         for cur_attr in self.ast[c.APPEARANCE]:
             line_val = a.readline().strip("\n").split(", ")
-            if len(line_val) <= 2:
+            if not isinstance(cur_attr.init, c_ast.InitList):
                 cur_attr.init.value = line_val[1]
             else:
                 cur_attr.init.exprs.clear()
@@ -244,9 +246,9 @@ class DwmParse:
 
     def update_keys(self):
         for cur_attr in self.ast[c.KEYS]:
-            cur_attr.init.exprs.clear()
             if isinstance(cur_attr, c_ast.Typedef):
                 continue
+            cur_attr.init.exprs.clear()
             with open(self.cache_dir + "/keys", "r", encoding = "utf-8") as a:
                 for l in a:
                     arr = l.strip("\n").split(", ", maxsplit=2)
@@ -261,9 +263,9 @@ class DwmParse:
 
     def update_buttons(self):
         for cur_attr in self.ast[c.BUTTONS]:
-            cur_attr.init.exprs.clear()
             if isinstance(cur_attr, c_ast.Typedef):
                 continue
+            cur_attr.init.exprs.clear()
             with open(self.cache_dir + "/buttons", "r", encoding = "utf-8") as a:
                 for l in a:
                     arr = l.strip("\n").split(", ", maxsplit=3)
@@ -278,9 +280,9 @@ class DwmParse:
 
     def update_rules(self):
         for cur_attr in self.ast[c.RULES]:
-            cur_attr.init.exprs.clear()
             if isinstance(cur_attr, c_ast.Typedef):
                 continue
+            cur_attr.init.exprs.clear()
             with open(self.cache_dir + "/rules", "r", encoding = "utf-8") as a:
                 for l in a:
                     arr = l.strip("\n")
@@ -333,8 +335,7 @@ class DwmParse:
             else:
                 is_term = input("Will this command run on a terminal? [y|yes or n|no, empty input is no]\n")
                 if is_term != "y" and is_term != "" and is_term != "yes" and is_term != "n" and is_term != "no":
-                    sys.stderr("Please input a valid argument.")
-                    exit(1)
+                    sys.exit("Please input a valid argument.")
                 is_term = True if is_term == "y" or is_term == "yes" else False
                 command = input("Please enter your command.\n")
                 add_button.append(command if not is_term else "TERM(" + command + ")")
@@ -427,8 +428,7 @@ class DwmParse:
             else:
                 is_term = input("Will this command run on a terminal? [y|yes or n|no, empty input is no]\n")
                 if is_term != "y" and is_term != "" and is_term != "yes" and is_term != "n" and is_term != "no":
-                    sys.stderr("Please input a valid argument.")
-                    exit(1)
+                    sys.exit("Please input a valid argument.")
                 is_term = True if is_term == "y" or is_term == "yes" else False
                 command = input("Please enter your command.\n")
                 add_key.append(command if not is_term else "TERM(" + command + ")")
@@ -460,7 +460,7 @@ class DwmParse:
             tags = 0 if tags == "" else int(tags)
             if tags < 0 or tags > 9:
                 raise ValueError
-            new_rule[3] = f"1 << {tags - 1}"
+            new_rule[3] = f"1 << {tags - 1}" if tags else "0"
             isfloating = input("isfloating: Input '1' to open your application in floating mode. Enter or 0 for default.\n")
             isfloating = 0 if isfloating == "" else int(isfloating)
             if isfloating < 0 or isfloating > 1:

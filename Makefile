@@ -14,4 +14,7 @@ uninstall:
 	rm -rf ${DESTDIR}${PREFIX}/share/${PROG}
 	rm -rf ${DESTDIR}${PREFIX}/bin/${PROG}
 
-.PHONY: all install uninstall
+test:
+	python tests/test_roundtrip.py
+
+.PHONY: all install uninstall test

@@ -11,8 +11,7 @@ def get_key_from_value(d, val):
 
 def overwrite_main_files():
     if not os.path.exists("/etc/xdg/pdwm"):
-        sys.stderr("Error: /etc/xdg/pdwm doesn't exist.")
-        exit(1)
+        sys.exit("Error: /etc/xdg/pdwm doesn't exist.")
     p = set_dwm_data_dir()
     if not os.path.exists(p):
         os.makedirs(p)
@@ -22,8 +21,7 @@ def overwrite_main_files():
 
 def write_default_settings():
     if not os.path.exists("/etc/xdg/pdwm"):
-        sys.stderr("Error: /etc/xdg/pdwm doesn't exist.")
-        exit(1)
+        sys.exit("Error: /etc/xdg/pdwm doesn't exist.")
     p = set_dwm_data_dir()
     if not os.path.exists(p):
         os.makedirs(p)
